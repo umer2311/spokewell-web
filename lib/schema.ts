@@ -3,7 +3,7 @@ import type { Locale } from "../i18n/routing";
 import { site } from "../content/site";
 import { absolute, baseUrl } from "./seo";
 
-export const organization = (locale: Locale) => ({ "@context": "https://schema.org", "@type": "Organization", name: site.name, url: baseUrl, description: site.description[locale], email: site.email });
+export const organization = (locale: Locale) => ({ "@context": "https://schema.org", "@type": "Organization", name: site.name, url: baseUrl, description: site.description[locale], telephone: site.phone });
 
 export const localBusiness = (l: Location, locale: Locale) => ({
   "@context": "https://schema.org", "@type": "BikeStore", name: `${site.name} ${l.name}`, url: absolute(`/locations/${l.slug}`, locale), telephone: l.phone,

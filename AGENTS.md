@@ -1,6 +1,6 @@
 # Spokewell website: rules for any coding agent
 
-Spokewell is a fictional company. Never add real people, real businesses, invented reviews or awards.
+Never add real people, real businesses, invented reviews or awards.
 
 ## Map
 - `content/` typed text and data, English and Spanish side by side. `messages/` interface labels.

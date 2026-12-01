@@ -1,6 +1,6 @@
 # Spokewell website
 
-Demonstration site for a fictional bicycle repair and fleet service company. English and Spanish.
+Website for Spokewell, a bicycle repair and fleet service company. English and Spanish.
 
 Next.js (App Router), React, TypeScript, Tailwind CSS, next-intl. No CMS: content is typed files in the repository.
 

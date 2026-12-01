@@ -1,6 +1,5 @@
 export const site = {
   name: "Spokewell",
-  email: "hello@spokewell.example",
   phone: "+1 555 0100",
   description: {
     en: "Bicycle repair, mobile servicing and fleet maintenance.",
