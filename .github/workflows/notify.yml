@@ -1,45 +1,35 @@
 name: notify
-# Vercel sends these events when a deployment finishes. This runs from the main branch.
+# After a merge: wait for Vercel to finish, check the live site, tell Slack.
 on:
-  repository_dispatch:
-    types: [vercel.deployment.success]
+  push:
+    branches: [main]
 permissions:
   contents: read
-  pull-requests: write
+  statuses: read
+concurrency:
+  group: notify-live
+  cancel-in-progress: true
 jobs:
-  preview:
-    if: github.event.client_payload.environment == 'preview'
+  live:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
-          URL: ${{ github.event.client_payload.url || github.event.client_payload.deployment.url }}
-          SHA: ${{ github.event.client_payload.git.sha }}
-          SLACK: ${{ secrets.SLACK_WEBHOOK_URL }}
-        run: |
-          [ -n "$URL" ] && [ -n "$SHA" ] || { echo "The event has no address or commit."; exit 1; }
-          case "$URL" in https://*) ;; *) URL="https://$URL" ;; esac
-          pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" --jq '.[0].number // empty')
-          [ -n "$pr" ] || { echo "No pull request for this commit."; exit 0; }
-          gh pr comment "$pr" --repo "$GITHUB_REPOSITORY" --body "Private preview: $URL"
-          [ -n "$SLACK" ] || { echo "No Slack webhook set."; exit 0; }
-          jq -n --arg t "Preview ready for review: $URL (pull request: https://github.com/$GITHUB_REPOSITORY/pull/$pr)" '{text:$t}' | curl -sf -X POST -H 'Content-Type: application/json' -d @- "$SLACK"
-  live:
-    if: github.event.client_payload.environment == 'production'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - env:
           SITE: ${{ vars.PRODUCTION_URL }}
           SLACK: ${{ secrets.SLACK_WEBHOOK_URL }}
         run: |
+          say() { echo "$1"; [ -z "$SLACK" ] || jq -n --arg t "$1" '{text:$t, unfurl_links:false}' | curl -sf -m 20 -X POST -H 'Content-Type: application/json' -d @- "$SLACK"; }
           [ -n "$SITE" ] || { echo "Set the PRODUCTION_URL variable."; exit 1; }
-          result="Live site updated and key pages respond: $SITE"
+          state=pending
+          for i in $(seq 48); do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" --jq '[.statuses[] | select(.context == "Vercel") | .state][0] // "pending"')
+            [ "$state" != pending ] && break
+            sleep 10
+          done
+          [ "$state" = success ] || { say "*Publishing did not finish* ($state). A developer needs to look."; exit 1; }
           for p in / /es /contact /quote /services /sitemap.xml /robots.txt; do
             code=$(curl -s -m 20 -o /dev/null -w '%{http_code}' "$SITE$p")
-            [ "$code" = 200 ] || result="Live check failed on $p ($code). Consider a rollback."
+            [ "$code" = 200 ] || { say "*Live check failed* on $p ($code). Consider a rollback."; exit 1; }
           done
-          echo "$result"
-          [ -z "$SLACK" ] || jq -n --arg t "$result" '{text:$t}' | curl -sf -X POST -H 'Content-Type: application/json' -d @- "$SLACK"
-          case "$result" in "Live check failed"*) exit 1 ;; esac
+          say "*Published.* The live site is updated and key pages respond: <$SITE|open the site>"
