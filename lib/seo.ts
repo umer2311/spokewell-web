@@ -23,7 +23,7 @@ export function pageMeta(path: string, locale: Locale, title: string, descriptio
   return {
     title: path === "/" ? { absolute: `${title} | ${site.name}` } : title,
     description,
-    alternates: { canonical: absolute(path, locale), languages: alternates(path) },
+    alternates: { languages: alternates(path) },
     openGraph: { title, description, url: absolute(path, locale), siteName: site.name, locale, type: "website" },
   };
 }
