@@ -3,6 +3,54 @@ import type { Post } from "./types.ts";
 
 export const posts: Post[] = [
   {
+    "slug": "winter-riding-tips",
+    "date": "2026-12-01",
+    "title": {
+      "en": "Simple tips for riding in wet weather",
+      "es": "Consejos sencillos para pedalear con lluvia"
+    },
+    "summary": {
+      "en": "Stay visible, brake early and look after your bike after a wet ride.",
+      "es": "Hazte visible, frena con antelación y cuida tu bicicleta después de un paseo bajo la lluvia."
+    },
+    "body": {
+      "en": [
+        "Use lights and wear something bright so others can see you.",
+        "Brake earlier than usual, as wet rims and roads reduce grip.",
+        "Dry the bike and wipe the chain after your ride."
+      ],
+      "es": [
+        "Usa luces y ropa vistosa para que los demás te vean.",
+        "Frena antes de lo habitual, ya que con la lluvia hay menos agarre.",
+        "Seca la bicicleta y limpia la cadena después de tu paseo."
+      ]
+    }
+  },
+  {
+    "slug": "keep-your-chain-clean",
+    "date": "2026-11-24",
+    "title": {
+      "en": "Keep your chain clean and lubricated",
+      "es": "Mantén la cadena limpia y lubricada"
+    },
+    "summary": {
+      "en": "A simple routine to make your chain last longer and run quietly.",
+      "es": "Una rutina sencilla para que la cadena dure más y funcione en silencio."
+    },
+    "body": {
+      "en": [
+        "Wipe the chain with a clean rag to remove grit.",
+        "Apply a drop of lubricant to each link while turning the pedals backwards.",
+        "Wipe off the extra lubricant so it does not attract dirt."
+      ],
+      "es": [
+        "Limpia la cadena con un trapo limpio para quitar la suciedad.",
+        "Aplica una gota de lubricante en cada eslabón mientras giras los pedales hacia atrás.",
+        "Retira el exceso de lubricante para que no atraiga suciedad."
+      ]
+    }
+  },
+  {
     "slug": "fleet-service-schedule",
     "date": "2026-11-12",
     "title": {
