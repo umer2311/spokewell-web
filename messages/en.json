@@ -1,0 +1,8 @@
+{
+  "nav": { "services": "Services", "locations": "Workshops", "blog": "Journal", "faq": "FAQ", "about": "About", "contact": "Contact", "quote": "Get a quote", "menu": "Menu", "skip": "Skip to content", "language": "Language" },
+  "home": { "eyebrow": "Bicycle repair and fleet service", "title": "Bikes that are ready when your day starts", "lead": "Workshop repairs, mobile servicing and fleet maintenance for riders and delivery teams.", "services": "What we do", "locations": "Our workshops", "journal": "From the journal", "questions": "Common questions", "ctaTitle": "Running a fleet?", "ctaText": "Tell us how many bikes you have. We reply with a maintenance plan." },
+  "common": { "readMore": "Read more", "allServices": "All services", "address": "Address", "hours": "Opening hours", "phone": "Phone", "included": "What is included", "turnaround": "Typical turnaround", "published": "Published", "home": "Home", "servicesAt": "Services at this workshop" },
+  "form": { "name": "Name", "email": "Email", "company": "Company", "bikes": "Number of bikes", "message": "Message", "send": "Send message", "sending": "Sending", "success": "Thank you. Your message was sent.", "error": "Your message was not sent. Please check the fields and try again.", "unavailable": "Sending is not set up on this site yet, so your message was not sent.", "rate": "Too many messages. Please wait a few minutes.", "required": "All fields marked * are required.", "invalid": "Please check this field." },
+  "footer": { "disclaimer": "Spokewell is a fictional company. This site is a demonstration." },
+  "notFound": { "title": "Page not found", "back": "Back to the home page" }
+}

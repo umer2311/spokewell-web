@@ -1,0 +1,9 @@
+# Supply-chain settings: wait 3 days before taking a new release,
+# and run no package install scripts unless listed here.
+minimumReleaseAge: 4320
+savePrefix: ""
+allowBuilds:
+  sharp: true
+  unrs-resolver: false
+  "@parcel/watcher": false
+  "@swc/core": false

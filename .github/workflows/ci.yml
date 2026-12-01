@@ -1,0 +1,89 @@
+name: checks
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: checks-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+env:
+  NEXT_PUBLIC_SITE_URL: http://localhost:3000
+  BRANCH: ${{ github.head_ref || github.ref_name }}
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
+      - name: Agent branches may only touch allowed files
+        run: |
+          case "$BRANCH" in
+            agent/content/*) type=content ;;
+            agent/code/*) type=code ;;
+            *) echo "Not an agent branch."; exit 0 ;;
+          esac
+          git show origin/main:scripts/guard.mjs > "$RUNNER_TEMP/guard.mjs"
+          git diff --name-only --no-renames origin/main...HEAD | node "$RUNNER_TEMP/guard.mjs" "$type"
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 26, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --prod --audit-level=high
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 26, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      - name: SEO, links, forms and speed
+        run: pnpm exec playwright test seo forms speed
+      - name: Screenshots of the current design (main)
+        if: env.BRANCH != 'main'
+        run: |
+          git worktree add "$RUNNER_TEMP/base" origin/main
+          (cd "$RUNNER_TEMP/base" && pnpm install --frozen-lockfile && pnpm build)
+          (cd "$RUNNER_TEMP/base" && MAIL_TRANSPORT=test pnpm start > "$RUNNER_TEMP/base.log" 2>&1 & echo $! > "$RUNNER_TEMP/base.pid")
+          for i in $(seq 60); do curl -sf http://localhost:3000 >/dev/null && break; sleep 1; done
+          EXTERNAL_SERVER=1 pnpm exec playwright test visual --update-snapshots --output=test-results/base
+          pkill -f "next-server" || true
+          for i in $(seq 30); do curl -sf http://localhost:3000 >/dev/null || break; sleep 1; done
+      - name: Compare the change with the current design
+        if: env.BRANCH != 'main'
+        run: |
+          if pnpm exec playwright test visual; then exit 0; fi
+          files=$(git diff --name-only --no-renames origin/main...HEAD)
+          if ! echo "$files" | grep -qvE '^(content|messages|public|data)/'; then
+            echo "::warning::Pages look different because content changed. Review the screenshots before approving."
+            echo "Content changed how some pages look. Check the preview before approving." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          approved=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --json labels --jq '[.[].labels[].name] | index("design-approved")')
+          if [ -n "$approved" ] && [ "$approved" != "null" ]; then echo "Design change approved by label."; exit 0; fi
+          echo "::error::The design changed. A developer must add the design-approved label."
+          exit 1
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: browser-report, path: playwright-report, retention-days: 7 }

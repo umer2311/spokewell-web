@@ -1,0 +1,39 @@
+name: notify
+on:
+  deployment_status:
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  preview:
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Preview'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ github.event.deployment_status.environment_url }}
+          SHA: ${{ github.event.deployment.sha }}
+          SLACK: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" --jq '.[0].number // empty')
+          [ -n "$pr" ] || exit 0
+          gh pr comment "$pr" --repo "$GITHUB_REPOSITORY" --body "Private preview: $URL"
+          [ -n "$SLACK" ] || exit 0
+          jq -n --arg t "Preview ready for review: $URL (pull request: https://github.com/$GITHUB_REPOSITORY/pull/$pr)" '{text:$t}' | curl -sf -X POST -H 'Content-Type: application/json' -d @- "$SLACK"
+  live:
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          SITE: ${{ vars.PRODUCTION_URL }}
+          SLACK: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          [ -n "$SITE" ] || { echo "Set the PRODUCTION_URL variable."; exit 1; }
+          result="Live site updated and key pages respond: $SITE"
+          for p in / /es /contact /quote /services /sitemap.xml /robots.txt; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE$p")
+            [ "$code" = 200 ] || result="Live check failed on $p ($code). Consider a rollback."
+          done
+          echo "$result"
+          [ -z "$SLACK" ] || jq -n --arg t "$result" '{text:$t}' | curl -sf -X POST -H 'Content-Type: application/json' -d @- "$SLACK"
+          case "$result" in "Live check failed"*) exit 1 ;; esac

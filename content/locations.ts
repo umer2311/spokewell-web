@@ -1,0 +1,7 @@
+import type { Location } from "./types.ts";
+
+export const locations: Location[] = [
+  { slug: "northport", name: "Northport", area: { en: "Harbour district", es: "Zona del puerto" }, summary: { en: "Our largest workshop, with fleet bays and early drop-off.", es: "Nuestro taller más grande, con puestos para flotas y entrega temprana." }, street: "12 Sample Quay", city: "Northport", postcode: "NP1 0AA", phone: "+1 555 0101", hours: { en: "Mon to Sat, 07:30 to 18:00", es: "De lunes a sábado, 07:30 a 18:00" }, services: ["workshop-repair", "fleet-maintenance", "e-bike-diagnostics"] },
+  { slug: "riverside", name: "Riverside", area: { en: "Old town", es: "Casco antiguo" }, summary: { en: "Quick repairs near the station, and the base for our vans.", es: "Reparaciones rápidas junto a la estación y base de nuestras furgonetas." }, street: "4 Example Lane", city: "Riverside", postcode: "RS2 4BB", phone: "+1 555 0102", hours: { en: "Mon to Fri, 08:00 to 19:00", es: "De lunes a viernes, 08:00 a 19:00" }, services: ["workshop-repair", "mobile-service"] },
+  { slug: "hillcrest", name: "Hillcrest", area: { en: "University quarter", es: "Barrio universitario" }, summary: { en: "E-bike specialists with loan bikes on request.", es: "Especialistas en bicicletas eléctricas, con bicicletas de préstamo bajo petición." }, street: "88 Placeholder Road", city: "Hillcrest", postcode: "HC3 8CC", phone: "+1 555 0103", hours: { en: "Tue to Sat, 09:00 to 18:00", es: "De martes a sábado, 09:00 a 18:00" }, services: ["workshop-repair", "e-bike-diagnostics", "mobile-service"] },
+];
