@@ -15,6 +15,6 @@
 Rules and skills are plain files. Only the two agent steps in `.github/workflows/agent.yml` change.
 
 ## Settings
-GitHub secrets: `CLAUDE_CODE_OAUTH_TOKEN` (for a client, use an API key), `SLACK_WEBHOOK_URL`.
+GitHub secrets: `CLAUDE_CODE_OAUTH_TOKEN` (an API key can be used instead for a shared team), `SLACK_WEBHOOK_URL`.
 GitHub variables: `PRODUCTION_URL`, optionally `ALLOWED_REQUESTERS`.
 Vercel environment: see `.env.example`.

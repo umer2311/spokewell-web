@@ -17,12 +17,11 @@ export function Footer({ locale }: { locale: Locale }) {
           {(["services", "locations", "blog", "faq", "contact"] as const).map((k) => <li key={k}><Link href={`/${k}`} className="hover:underline">{t(`nav.${k}`)}</Link></li>)}
         </ul>
         <ul className="space-y-1">
-          <li>{site.email}</li>
           <li>{site.phone}</li>
           {campaigns.map((c) => <li key={c.slug}><Link href={`/campaigns/${c.slug}`} className="text-accent hover:underline">{c.title[locale]}</Link></li>)}
         </ul>
       </div>
-      <p className="border-t border-white/15 px-5 py-4 text-center text-sm text-white/70">{t("footer.disclaimer")}</p>
+      <p className="border-t border-white/15 px-5 py-4 text-center text-sm text-white/70">© {new Date().getFullYear()} {site.name}</p>
     </footer>
   );
 }
