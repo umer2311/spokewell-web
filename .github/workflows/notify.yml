@@ -1,28 +1,34 @@
 name: notify
+# Vercel sends these events when a deployment finishes. This runs from the main branch.
 on:
-  deployment_status:
+  repository_dispatch:
+    types: [vercel.deployment.success]
 permissions:
   contents: read
   pull-requests: write
 jobs:
   preview:
-    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Preview'
+    if: github.event.client_payload.environment == 'preview'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
-          URL: ${{ github.event.deployment_status.environment_url }}
-          SHA: ${{ github.event.deployment.sha }}
+          URL: ${{ github.event.client_payload.url || github.event.client_payload.deployment.url }}
+          SHA: ${{ github.event.client_payload.git.sha }}
           SLACK: ${{ secrets.SLACK_WEBHOOK_URL }}
         run: |
+          [ -n "$URL" ] && [ -n "$SHA" ] || { echo "The event has no address or commit."; exit 1; }
+          case "$URL" in https://*) ;; *) URL="https://$URL" ;; esac
           pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" --jq '.[0].number // empty')
-          [ -n "$pr" ] || exit 0
+          [ -n "$pr" ] || { echo "No pull request for this commit."; exit 0; }
           gh pr comment "$pr" --repo "$GITHUB_REPOSITORY" --body "Private preview: $URL"
-          [ -n "$SLACK" ] || exit 0
+          [ -n "$SLACK" ] || { echo "No Slack webhook set."; exit 0; }
           jq -n --arg t "Preview ready for review: $URL (pull request: https://github.com/$GITHUB_REPOSITORY/pull/$pr)" '{text:$t}' | curl -sf -X POST -H 'Content-Type: application/json' -d @- "$SLACK"
   live:
-    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
+    if: github.event.client_payload.environment == 'production'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - env:
           SITE: ${{ vars.PRODUCTION_URL }}
@@ -31,7 +37,7 @@ jobs:
           [ -n "$SITE" ] || { echo "Set the PRODUCTION_URL variable."; exit 1; }
           result="Live site updated and key pages respond: $SITE"
           for p in / /es /contact /quote /services /sitemap.xml /robots.txt; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE$p")
+            code=$(curl -s -m 20 -o /dev/null -w '%{http_code}' "$SITE$p")
             [ "$code" = 200 ] || result="Live check failed on $p ($code). Consider a rollback."
           done
           echo "$result"
