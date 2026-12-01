@@ -1,6 +1,6 @@
 /** Which files may an agent change? Used by the agent pipeline and again on the pull request. */
 const content = [/^content\//, /^messages\//, /^public\//, /^data\//];
-const locked = [/^\.github\//, /^\.claude\//, /^(AGENTS|CLAUDE)\.md$/, /^scripts\/guard\.mjs$/, /^tests\/e2e\//, /^(playwright|vitest|eslint|postcss|next)\.config\./, /^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig\.json)$/, /(^|\/)\.env/, /^app\/api\//, /^lib\/slack\.ts$/, /^proxy\.ts$/];
+const locked = [/^\.github\//, /^\.claude\//, /^(AGENTS|CLAUDE)\.md$/, /^scripts\/guard\.mjs$/, /^scripts\/slack\.sh$/, /^tests\/e2e\//, /^(playwright|vitest|eslint|postcss|next)\.config\./, /^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig\.json)$/, /(^|\/)\.env/, /^app\/api\//, /^lib\/slack\.ts$/, /^proxy\.ts$/];
 
 export function violations(files, type) {
   return files.flatMap((file) => {

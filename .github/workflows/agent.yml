@@ -6,7 +6,6 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
-  actions: write
 concurrency:
   group: agent-${{ github.event.issue.number }}
 jobs:
@@ -19,6 +18,8 @@ jobs:
     timeout-minutes: 20
     env:
       ISSUE: ${{ github.event.issue.number }}
+      SLACK: ${{ secrets.SLACK_WEBHOOK_URL }}
+      ISSUE_URL: ${{ github.event.issue.html_url }}
       TYPE: ${{ contains(github.event.issue.labels.*.name, 'code') && 'code' || 'content' }}
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
     steps:
@@ -28,6 +29,10 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: 26, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      - name: Tell the requester work has started
+        run: |
+          cp scripts/slack.sh "$RUNNER_TEMP/slack.sh"
+          sh "$RUNNER_TEMP/slack.sh" "*Request #$ISSUE received.* Working on it. You will get a preview link here in a few minutes. <$ISSUE_URL|See the request>"
       - name: Prepare the request as data
         env:
           TITLE: ${{ github.event.issue.title }}
@@ -59,12 +64,17 @@ jobs:
           rm -f .agent-request.md
           if [ -f AGENT_NOTES.md ]; then
             gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file AGENT_NOTES.md
+            question=$(head -c 600 AGENT_NOTES.md | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g')
+            sh "$RUNNER_TEMP/slack.sh" "*Request #$ISSUE needs an answer.* Nothing was changed.
+          $question
+          *Next:* send a new request with the missing detail."
             echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           [ -f AGENT_SUMMARY.md ] && mv AGENT_SUMMARY.md "$RUNNER_TEMP/summary.md" || echo "Change for issue #$ISSUE." > "$RUNNER_TEMP/summary.md"
           files=$( { git diff --name-only --no-renames HEAD; git ls-files --others --exclude-standard; } | sort -u)
           if [ -z "$files" ]; then
             gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "No change was made."
+            sh "$RUNNER_TEMP/slack.sh" "*Request #$ISSUE:* no change was needed or possible. <$ISSUE_URL|See the request>"
             echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           echo "$files" | node "$RUNNER_TEMP/guard.mjs" "$TYPE"
@@ -98,6 +108,7 @@ jobs:
         if: steps.files.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          PUSH_TOKEN: ${{ secrets.AGENT_PUSH_TOKEN }}
         run: |
           rm -f check.log
           branch="agent/$TYPE/issue-$ISSUE-$GITHUB_RUN_ID"
@@ -107,11 +118,19 @@ jobs:
           git -c core.hooksPath=/dev/null push "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "$branch"
           printf '\n\nCloses #%s' "$ISSUE" >> "$RUNNER_TEMP/summary.md"
           url=$(gh pr create --repo "$GITHUB_REPOSITORY" --head "$branch" --base main --title "Request #$ISSUE ($TYPE)" --body-file "$RUNNER_TEMP/summary.md")
-          # Pull requests opened by the pipeline do not start checks by themselves.
-          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$branch"
           gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "Pull request ready for checks and review: $url"
+          if [ -n "$PUSH_TOKEN" ]; then
+            # A push with this token starts the checks without a manual click.
+            git -c core.hooksPath=/dev/null -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit --allow-empty -m "Start checks"
+            git -c core.hooksPath=/dev/null push "https://x-access-token:$PUSH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "$branch"
+            sh "$RUNNER_TEMP/slack.sh" "*Request #$ISSUE:* change made. Checking it now."
+          else
+            sh "$RUNNER_TEMP/slack.sh" "*Request #$ISSUE:* change made. *Next:* <$url|open it> and click 'Approve workflows to run'. The preview link follows when checks pass."
+          fi
       - name: Say when a person is needed
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "The run stopped and nothing was published. A developer needs to look."
+        run: |
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "The run stopped and nothing was published. A developer needs to look."
+          [ ! -f "$RUNNER_TEMP/slack.sh" ] || sh "$RUNNER_TEMP/slack.sh" "*Request #$ISSUE stopped.* Nothing was published. A developer needs to look: <$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID|run log>"
